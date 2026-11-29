@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function verified() { return request.auth != null && request.auth.token.email_verified == true; }
+    function mail()     { return request.auth.token.email.lower(); }
+    // REMPLACEZ par votre email (en minuscules) : premier administrateur, jamais bloqué.
+    function isOwner()  { return verified() && mail() == 'contact@lennouille.fr'; }
+    function memberPath() { return /databases/$(database)/documents/members/$(mail()); }
+    function isMember() { return verified() && exists(memberPath()); }
+    function role()     { return get(memberPath()).data.role; }
+    function isAdmin()  { return isOwner() || (isMember() && role() == 'admin'); }
+    function canRead()  { return isOwner() || isMember(); }
+    function canWrite() { return isOwner() || (isMember() && role() in ['admin', 'editor']); }
+
+    // Liste des personnes invitées. Clé = email en minuscules.
+    match /members/{id} {
+      allow read: if verified() && (id == mail() || isAdmin());
+      allow create, update: if isAdmin() && request.resource.data.role in ['admin', 'editor', 'viewer'];
+      allow delete: if isAdmin();
+    }
+    // Registre comptable partagé et points de sauvegarde.
+    match /ledger/{d}  { allow read: if canRead(); allow write: if canWrite(); }
+    match /history/{d} { allow read: if canRead(); allow write: if canWrite(); }
+    // Journal des accès : tout membre l'alimente, seul l'admin le lit.
+    match /access/{d}  { allow read: if isAdmin(); allow create: if canRead(); }
+    // Ancien emplacement des données (migration éventuelle).
+    match /data/{path=**} { allow read: if canWrite(); }
+  }
+}
