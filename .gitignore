@@ -1,0 +1,6 @@
+node_modules/
+package.json
+package-lock.json
+*-firebase-adminsdk-*.json
+serviceAccount*.json
+.DS_Store
