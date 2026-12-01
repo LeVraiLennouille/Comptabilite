@@ -24,6 +24,10 @@ service cloud.firestore {
     match /history/{d} { allow read: if canRead(); allow write: if canWrite(); }
     // Journal des accès : tout membre l'alimente, seul l'admin le lit.
     match /access/{d}  { allow read: if isAdmin(); allow create: if canRead(); }
+    // Résumé des chiffres lu par le service d'envoi (qui passe par un compte de service et contourne ces règles).
+    match /digest/{d}  { allow read: if false; allow write: if canWrite(); }
+    // Événements déposés par le service d'envoi (factures créées, paiements reçus, journal) : l'application les lit puis les supprime.
+    match /inbox/{d}   { allow read: if canWrite(); allow delete: if canWrite(); allow create, update: if false; }
     // Ancien emplacement des données (migration éventuelle).
     match /data/{path=**} { allow read: if canWrite(); }
   }

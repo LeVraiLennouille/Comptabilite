@@ -1,0 +1,16 @@
+name = "compta-pilote-envois"
+main = "index.mjs"
+compatibility_date = "2025-01-01"
+
+[vars]
+FIREBASE_PROJECT = "lenncompta"
+OWNER_EMAIL = "contact@lennouille.fr"
+# Adresses des pages autorisées à appeler /send (séparées par des virgules)
+ALLOWED_ORIGINS = "https://compta.lennouille.fr,https://lenncompta.web.app,https://lenncompta.firebaseapp.com"
+# Adresse d'expédition : un domaine vérifié chez Resend
+MAIL_FROM = "factures@lennouille.fr"
+
+[triggers]
+crons = ["0 6 * * *"]
+
+# Secrets (wrangler secret put NOM) : SA_JSON, RESEND_API_KEY, STRIPE_WEBHOOK_SECRET (facultatif), PAY_HOOK_KEY (facultatif)

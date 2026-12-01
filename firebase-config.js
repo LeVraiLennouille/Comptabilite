@@ -8,3 +8,7 @@ window.FIREBASE_CONFIG = {
 };
 
 window.LC_OWNER_EMAIL = "contact@lennouille.fr";
+
+/* Adresse du service d'envoi (Cloudflare Worker, voir INSTALLATION.md). Laissez vide pour désactiver les envois
+   automatiques : l'application prépare alors les messages et les ouvre dans votre messagerie. */
+window.LC_WORKER_URL = "";
