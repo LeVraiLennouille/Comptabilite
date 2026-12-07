@@ -1887,3 +1887,39 @@ try{autoAboRun()}catch(e){console.error(e)}
 try{await processInbox()}catch(e){console.error(e)}
 try{syncDigest();notifyRun()}catch(e){console.error(e)}}catch(e){console.error(e)}})();
 })();
+
+/* Confirmation des suppressions + noms accessibles uniques pour les boutons répétés dans un tableau */
+(function(){
+  const DEL='[data-act^="del-"],[data-act="deal-del"],[data-act="share-del"]';
+  const GENERIC=/^(Modifier|Supprimer|Voir|Ouvrir|Retirer|Dupliquer|Facturer|Envoyer)$/;
+  function nameOf(b){const tr=b.closest('tr');const c=tr&&tr.cells&&tr.cells[0];return c?c.innerText.replace(/\s+/g,' ').trim().slice(0,60):''}
+  function label(){
+    document.querySelectorAll('tr button').forEach(b=>{
+      if(b.dataset.nm) return;
+      const t=(b.textContent||'').trim(); const base=b.getAttribute('aria-label')||t;
+      if(!GENERIC.test(t)&&!/^Supprimer /.test(base)) return;
+      const nm=nameOf(b); b.dataset.nm='1';
+      if(nm) b.setAttribute('aria-label',base.replace(/\s*:.*$/,'')+' : '+nm);
+    });
+  }
+  let pending=0;
+  new MutationObserver(()=>{if(pending)return;pending=requestAnimationFrame(()=>{pending=0;label()})}).observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('click',e=>{
+    const b=e.target.closest&&e.target.closest(DEL);
+    if(!b||b.dataset.confirmed==='1') return;
+    e.preventDefault();e.stopImmediatePropagation();
+    const what=(b.getAttribute('aria-label')||'Supprimer l’élément').replace(/^Supprimer\s*/,'').replace(/\s*:.*$/,'')||'l’élément';
+    const nm=nameOf(b);
+    const dlg=document.createElement('dialog');dlg.className='cfm';dlg.setAttribute('aria-labelledby','cfmT');
+    const h=document.createElement('h2');h.id='cfmT';h.textContent='Supprimer '+what+(nm?' « '+nm+' »':'')+' ?';
+    const p=document.createElement('p');p.textContent='Cette suppression est définitive. Exportez vos données avant si vous voulez les conserver.';
+    const row=document.createElement('div');row.className='cfmA';
+    const keep=document.createElement('button');keep.type='button';keep.textContent='Garder';keep.autofocus=true;
+    const go=document.createElement('button');go.type='button';go.className='pri danger';go.textContent='Supprimer '+what;
+    row.append(keep,go);dlg.append(h,p,row);document.body.append(dlg);
+    const done=()=>{dlg.close();dlg.remove()};
+    keep.onclick=done;dlg.addEventListener('cancel',()=>dlg.remove());
+    go.onclick=()=>{done();b.dataset.confirmed='1';b.click();delete b.dataset.confirmed};
+    dlg.showModal();keep.focus();
+  },true);
+})();

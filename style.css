@@ -774,3 +774,9 @@ nav#nav{display:flex;flex-direction:column;gap:var(--space-sm)}
 :root[data-skin="own"] body::before,:root[data-skin="own"] body::after{display:none}
 :root[data-skin="own"] :is(.card,.kpi){background:var(--surface);border-color:var(--line);box-shadow:var(--shadow);backdrop-filter:none}
 :root[data-skin="own"] .card .kpi{background:var(--surface2);box-shadow:none}
+dialog.cfm{max-inline-size:min(28rem,calc(100vw - var(--space-xl)));padding:var(--space-lg);border:1px solid var(--color-outline-variant);border-radius:var(--radius-lg);background:var(--color-surface);color:var(--color-on-surface);z-index:var(--z-modal)}
+dialog.cfm::backdrop{background:var(--color-scrim)}
+dialog.cfm h2{margin:0 0 var(--space-sm);font-size:var(--font-size-headline-sm)}
+dialog.cfm p{margin:0 0 var(--space-lg);color:var(--color-text-subtle)}
+.cfmA{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:var(--space-sm)}
+dialog.cfm .danger{background:var(--color-error);color:var(--color-surface);border-color:transparent}
