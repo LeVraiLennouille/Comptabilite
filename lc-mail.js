@@ -29,7 +29,7 @@
   /* o : { type:'facture'|'devis'|'avoir', num, client, ttc, due, payUrl, iban, bic, company, note } */
   function invoice(o) {
     const t = { facture: 'Facture', devis: 'Devis', avoir: 'Avoir' }[o.type] || 'Facture';
-    let text = 'Bonjour,\n\nVeuillez trouver ci-joint ' + (o.type === 'devis' ? 'le devis' : o.type === 'avoir' ? 'l\'avoir' : 'la facture') + ' ' + o.num + ' d\'un montant de ' + eur(o.ttc) + ' TTC' + (o.type === 'facture' && o.due ? ', à régler avant le ' + fd(o.due) : '') + '.\n\n';
+    let text = 'Bonjour,\n\nVous trouverez ci-joint ' + (o.type === 'devis' ? 'le devis' : o.type === 'avoir' ? 'l\'avoir' : 'la facture') + ' ' + o.num + ' d\'un montant de ' + eur(o.ttc) + ' TTC' + (o.type === 'facture' && o.due ? ', à régler avant le ' + fd(o.due) : '') + '.\n\n';
     if (o.type === 'facture') {
       if (o.payUrl) text += 'Vous pouvez la régler en ligne en un clic : ' + o.payUrl + '\n\n';
       if (o.iban) text += 'Ou par virement : IBAN ' + o.iban + (o.bic ? ' (BIC ' + o.bic + ')' : '') + ', en indiquant ' + o.num + ' en référence.\n\n';
