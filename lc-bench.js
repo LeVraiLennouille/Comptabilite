@@ -1,9 +1,3 @@
-/* lc-bench.js : repères sectoriels pour situer votre marge et votre TJM.
-   IMPORTANT : ce sont des ordres de grandeur modifiables, pas des statistiques officielles.
-   - Les fourchettes de TJM UX/UI viennent d'un baromètre public (source ci-dessous, mai 2026).
-   - Les fourchettes de ratios (marge, EBE, résultat) sont des repères de bon sens par type d'activité :
-     remplacez-les par ceux de votre expert-comptable, de la Banque de France ou de l'INSEE.
-   Chaque valeur peut être surchargée dans l'application (S.bench). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.LCBench = factory();
@@ -45,7 +39,6 @@
   const VERDICT = { sous: 'Sous le repère', dans: 'Dans la fourchette', 'au-dessus': 'Au-dessus du repère' };
   const gapPct = (v, range) => { if (v == null || !range) return null; const mid = (range[0] + range[1]) / 2; return mid ? (v - mid) / Math.abs(mid) * 100 : null; };
 
-  /* surcharges : o = { sector, ratios:{marge:[a,b],...}, tjm:{junior:[..],...,avg} } */
   function resolve(profile, o) {
     o = o || {};
     const key = SECTORS[o.sector] ? o.sector : defaultSector(profile), base = SECTORS[key];
@@ -55,7 +48,6 @@
     return { key, label: base.label, ratios, tjm, custom: !!(o.ratios && Object.keys(o.ratios).length) };
   }
 
-  /* mine : { marge, ebe, net (en %), tjm (en €) } -> lignes de comparaison */
   function compare(ref, mine, tjmLevel) {
     const rows = [];
     Object.keys(ref.ratios).forEach(k => {

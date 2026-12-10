@@ -1,11 +1,3 @@
-/* Service d'envoi de Compta Pilote (Cloudflare Worker, plan gratuit suffisant).
-   - POST /send        : envoie un email (avec pièces jointes) à la demande de l'application. Réservé aux membres éditeurs (jeton Firebase vérifié).
-   - cron quotidien    : lit le résumé déposé par l'application (digest/main) et envoie ce qui est dû :
-                         factures récurrentes, relances, alertes de trésorerie et d'échéances, rapport mensuel PDF.
-   - POST /hook/stripe : reçoit « checkout.session.completed » de Stripe (signature vérifiée) et signale le paiement à l'application.
-   - POST /hook/pay    : même chose pour un autre prestataire (clé secrète dans l'adresse).
-   Les résultats (factures créées, paiements, journal) sont déposés dans la collection Firestore « inbox » ; l'application les lit à son ouverture.
-   Aucune donnée n'est conservée ici : l'état (ce qui a déjà été envoyé) est dans Firestore, document worker/state. */
 import Plan from '../lc-plan.js';
 import Mail from '../lc-mail.js';
 import PDF from '../pdfmini.js';
@@ -17,7 +9,6 @@ const json = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { stat
 const today = () => new Date().toISOString().slice(0, 10);
 const safeEq = (a, b) => { a = String(a); b = String(b); if (a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; };
 
-/* ---------- Firestore (API REST, compte de service) ---------- */
 let tokCache = null;
 async function saToken(env) {
   if (tokCache && tokCache.exp > Date.now() + 60000) return tokCache.t;
@@ -47,7 +38,6 @@ async function fsSet(env, path, o) {
 }
 const toInbox = (env, id, item) => fsSet(env, 'inbox/' + id, { kind: item.kind, json: JSON.stringify(item) });
 
-/* ---------- jeton Firebase de la personne connectée ---------- */
 let jwks = null;
 const denied = m => Object.assign(new Error(m), { status: 401 });
 async function verifyIdToken(env, token) {
@@ -70,7 +60,6 @@ async function canSend(env, email) {
   return !!m && (m.role === 'admin' || m.role === 'editor');
 }
 
-/* ---------- email (Resend) ---------- */
 async function sendMail(env, o) {
   const to = Plan.emails((o.to || []).join(',')), cc = Plan.emails((o.cc || []).join(','));
   if (!to.length) throw new Error('destinataire manquant');
@@ -86,7 +75,6 @@ async function sendMail(env, o) {
   if (!r.ok) { let m = ''; try { m = (await r.json()).message || ''; } catch (e) { } throw new Error('envoi refusé (' + r.status + ')' + (m ? ' : ' + m : '')); }
 }
 
-/* ---------- plan quotidien ---------- */
 const totals = lines => { let h = 0, t = 0; lines.forEach(l => { const x = (+l.q || 0) * (+l.pu || 0); h += x; t += x * (1 + (+l.rate || 0) / 100); }); return { h, t }; };
 const dueOf = (d, terms) => Plan.addDays(d, +terms || 0);
 const payUrl = (co, num, doc, t, email) => {
@@ -153,7 +141,6 @@ export async function runDaily(env, day = today()) {
   return res;
 }
 
-/* ---------- paiements en ligne ---------- */
 async function stripeValid(secret, header, raw, tol = 300) {
   const p = {}; String(header || '').split(',').forEach(x => { const [k, v] = x.split('='); if (k === 'v1') (p.v1 = p.v1 || []).push(v); else p[k] = v; });
   if (!p.t || !p.v1 || Math.abs(Date.now() / 1000 - +p.t) > tol) return false;

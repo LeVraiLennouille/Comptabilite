@@ -1,8 +1,3 @@
-/* lc-read.js : lecture automatique des factures fournisseurs (PDF ou photo).
-   - PDF avec texte : le texte est lu directement (pdf.js), sans reconnaissance de caractères.
-   - PDF scanné ou photo : reconnaissance de caractères dans le navigateur (Tesseract.js).
-   Le fichier ne quitte jamais l'appareil : seules les bibliothèques et les données de langue sont téléchargées.
-   parseInvoiceText() est une fonction pure (testée sous Node) : texte brut -> fournisseur, date, HT, TVA, TTC. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.LCRead = factory();
@@ -14,7 +9,6 @@
   const toNum = s => {
     s = String(s).replace(/[\s  ]/g, '');
     const neg = s.startsWith('-'); s = s.replace('-', '');
-    /* « 1.234,56 » (point milliers, virgule décimale) ou « 1,234.56 » */
     const lc = s.lastIndexOf(','), lp = s.lastIndexOf('.'), d = Math.max(lc, lp);
     const v = parseFloat(s.slice(0, d).replace(/[.,]/g, '') + '.' + s.slice(d + 1));
     return isNaN(v) ? NaN : (neg ? -v : v);
@@ -45,7 +39,6 @@
   const L_HT = /total\s*ht|montant\s*ht|sous[-\s]?total|total\s*hors\s*tax|net\s*ht|subtotal|sub-total|total\s*excl|total\s*h\.t|base\s*ht|montant\s*hors/i;
   const L_TVA = /total\s*tva|montant\s*(?:de\s*la\s*)?tva|tva\s*(?:\(?\s*\d+[.,]?\d*\s*%\s*\)?)?\s*:?|\bvat\b|t\.v\.a/i;
 
-  /* première somme d'une ligne dont le libellé correspond, sinon celle de la ligne suivante */
   function labeled(lines, re, skip) {
     const out = [];
     lines.forEach((ln, i) => {
@@ -67,7 +60,6 @@
     return k == null ? null : +k;
   }
 
-  /* cohérence HT + TVA = TTC : cherche le meilleur triplet dans une liste de sommes */
   function reconcile(vals, rate) {
     const u = [...new Set(vals.map(v => r2(v)))].filter(v => v > 0).sort((a, b) => b - a);
     for (const t of u) {
@@ -126,12 +118,11 @@
     const lines = text.split('\n').map(s => s.trim()).filter(Boolean);
     const res = { supplier: '', date: '', due: '', number: '', ht: null, tva: null, ttc: null, rate: null, siret: '', cat: '', conf: {}, notes: [] };
 
-    /* montants */
     const lt = labeled(lines, L_TTC), lh = labeled(lines, L_HT, /tva|vat/i), lv = labeled(lines, L_TVA, /total\s*ttc|net\s*[àa]\s*payer|total\s*ht|base/i);
     let ttc = lt.length ? lt[lt.length - 1].v : null, ht = lh.length ? lh[lh.length - 1].v : null, tva = lv.length ? lv[lv.length - 1].v : null;
     const rate = findRate(text);
     const all = amountsIn(text.replace(/\d+[.,]?\d*\s*%/g, ' ')).filter(v => v > 0);
-    if (ttc == null || (ht != null && ttc < ht - 0.01)) {   /* aucun libellé fiable : on cherche un triplet cohérent */
+    if (ttc == null || (ht != null && ttc < ht - 0.01)) {
       const rc = reconcile(all, rate);
       if (rc) { ttc = rc.ttc; ht = rc.ht; tva = rc.tva; res.conf.amounts = 'moyenne'; }
       else if (all.length) { ttc = Math.max(...all); res.conf.amounts = 'faible'; }
@@ -156,7 +147,6 @@
     res.ttc = ttc != null ? r2(ttc) : null; res.ht = ht != null ? r2(ht) : null; res.tva = tva != null ? r2(tva) : null;
     if (res.ttc != null && res.ht != null && res.tva === 0 && res.rate == null) res.rate = 0;
 
-    /* dates : « date de facture » en priorité, jamais l'échéance */
     const dl = lines.findIndex(l => /date\s*(?:de\s*)?(?:la\s*)?(?:facture|[ée]mission|document|d['’]\s*[ée]mission)|invoice\s*date|date\s*:|factur[ée]e?\s*le|[ée]mis(?:e)?\s*le|^le\s/i.test(l) && !/[ée]ch[ée]ance|due|limite|r[èe]glement/i.test(l) && datesIn(l).length);
     if (dl >= 0) { res.date = datesIn(lines[dl])[0]; res.conf.date = 'bonne'; }
     else {
@@ -171,7 +161,6 @@
     }
     if (res.due && res.date && res.delay == null) res.delay = Math.max(0, Math.round((Date.parse(res.due) - Date.parse(res.date)) / 864e5));
 
-    /* numéro de facture */
     const nm = text.match(/(?:facture|invoice|avoir|re[çc]u)\s*(?:n[°o]?\.?|num[ée]ro|number|#|no\.?)?\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/_.]{2,24})/i) || text.match(/n[°o]\s*(?:de\s*)?(?:facture|pi[èe]ce)?\s*[:#]?\s*([A-Z0-9][A-Z0-9\-\/_.]{2,24})/i);
     if (nm && /\d/.test(nm[1]) && !/^\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}$/.test(nm[1])) res.number = nm[1].replace(/[.\-\/_]+$/, '');
 
@@ -184,7 +173,6 @@
     return res;
   }
 
-  /* ---------- lecture de fichier (navigateur) ---------- */
   const libs = {};
   const loadLib = u => libs[u] || (libs[u] = new Promise((ok, ko) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => { delete libs[u]; ko(new Error('Chargement impossible : ' + u)); }; document.head.appendChild(s); }));
   const PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js', PDFW = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
@@ -195,7 +183,6 @@
     window.pdfjsLib.GlobalWorkerOptions.workerSrc = PDFW;
     return window.pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
   }
-  /* reconstruit les lignes d'une page à partir des positions du texte */
   async function pageText(page) {
     const tc = await page.getTextContent(), rows = [];
     tc.items.forEach(it => {
@@ -213,7 +200,6 @@
     const w0 = bmp.width, h0 = bmp.height, k = Math.min(2, max / Math.max(w0, h0));
     const c = document.createElement('canvas'); c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
     const g = c.getContext('2d'); g.drawImage(bmp, 0, 0, c.width, c.height);
-    /* niveaux de gris + contraste : améliore nettement la lecture des photos */
     const im = g.getImageData(0, 0, c.width, c.height), d = im.data;
     let lo = 255, hi = 0;
     for (let i = 0; i < d.length; i += 4) { const v = (d[i] * 0.3 + d[i + 1] * 0.59 + d[i + 2] * 0.11) | 0; d[i] = d[i + 1] = d[i + 2] = v; if (v < lo) lo = v; if (v > hi) hi = v; }
@@ -228,7 +214,6 @@
     try { const r = await w.recognize(canvas); return r.data.text || ''; } finally { await w.terminate(); }
   }
 
-  /* file : File ; retourne { text, how, pages } */
   async function readFile(file, onStatus) {
     const st = m => { if (onStatus) onStatus(m); };
     if (file.size > 15 * 1024 * 1024) throw new Error('Fichier trop volumineux (15 Mo maximum).');

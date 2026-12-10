@@ -1,10 +1,3 @@
-/* lc-plan.js : logique de planification des envois automatiques (pure, sans accès réseau ni stockage).
-   Partagée entre l'application (navigateur : génération des factures récurrentes, notifications)
-   et le worker d'envoi (cron quotidien), pour que les deux décident exactement de la même façon.
-   Entrée : le « digest » (résumé de la comptabilité écrit par l'application dans digest/main),
-            l'état du worker (ce qui a déjà été envoyé), la date du jour.
-   Sortie : la liste des actions à faire. Le worker les exécute puis les marque avec mark().
-   Utilisable dans le navigateur (window.LCPlan) et dans Node / Cloudflare (tests inclus). */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.LCPlan = factory();
@@ -28,22 +21,18 @@
   const num2 = v => String(Math.round(v * 100) / 100).replace('.', ',');
   const cfgOf = co => Object.assign({}, DEF, (co && co.cfg) || {});
   const validEmail = s => EMAIL.test(String(s || '').trim());
-  /* liste d'adresses séparées par virgule, point-virgule ou espace : seules les valides sont gardées */
   const emails = s => String(s || '').split(/[\s,;]+/).map(x => x.trim()).filter(validEmail);
 
   function hash(s) { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); }
 
-  /* ---------- niveaux de relance ---------- */
   const DEFAULT_DAYS = [3, 15, 35];
   const stageFor = (late, days) => { const d = days && days.length === 3 ? days : DEFAULT_DAYS; return late >= d[2] ? 3 : late >= d[1] ? 2 : late >= d[0] ? 1 : 0; };
 
-  /* ---------- factures récurrentes ---------- */
   function aboDates(a, upTo) {
     const out = [], st = FQ[a.freq] || 1;
     for (let k = 0; k < 400; k++) { const d = addMonths(a.start, k * st); if (d > upTo || (a.end && d > a.end)) break; out.push(d); }
     return out;
   }
-  /* mois (AAAA-MM) couverts par une facture de régie émise à la date dt : les mois qui précèdent l'échéance */
   function aboPeriod(a, dt) {
     const k = FQ[a.freq] || 1, out = [];
     for (let i = k; i >= 1; i--) out.push(addMonths(dt.slice(0, 8) + '01', -i).slice(0, 7));
@@ -51,7 +40,6 @@
   }
   const periodLabel = per => per.length === 1 ? monthLabel(per[0]) : monthLabel(per[0]) + ' à ' + monthLabel(per[per.length - 1]);
 
-  /* lignes de facture d'un contrat : forfait (montant fixe) ou régie (jours × TJM) */
   function aboLines(a, dt) {
     const rate = +a.rate || 0;
     if (a.mode === 'regie') {
@@ -67,7 +55,6 @@
     }
     return { est: false, lines: [{ d: a.label + ' – échéance du ' + fd(dt), q: 1, u: 'forfait', pu: +a.ht || 0, rate }] };
   }
-  /* document de facture pour l'échéance dt. ctx : { id, num } */
   function aboInvoice(a, dt, ctx) {
     const L = aboLines(a, dt);
     if (L.skip) return { skip: true, reason: L.reason };
@@ -83,7 +70,6 @@
   const PFX = { devis: 'DEV', facture: 'FAC', avoir: 'AVO' };
   const numberText = (type, year, n) => PFX[type] + '-' + year + '-' + String(n).padStart(3, '0');
 
-  /* ---------- alertes ---------- */
   function alertItems(co, today) {
     const c = cfgOf(co), items = (co.alerts || []).map(a => ({ l: a.l === 'bad' ? 'bad' : 'warn', m: a.m }));
     const k = co.cash;
@@ -95,7 +81,6 @@
     return { items, events, hash: hash(items.map(i => i.m).join('|') + '#' + events.map(e => e.date + e.label).join('|')) };
   }
 
-  /* ---------- relances ---------- */
   function relances(co, state, today) {
     const c = cfgOf(co), out = [];
     (co.unpaid || []).forEach(u => {
@@ -107,7 +92,6 @@
     return out;
   }
 
-  /* ---------- rapport mensuel ---------- */
   function reportDue(co, state, today) {
     const c = cfgOf(co), r = co.report;
     if (!c.reportOn || !r || !r.ym || !r.data) return null;
@@ -116,14 +100,11 @@
     return { t: 'report', co: co.id, ym: r.ym, label: r.label || monthLabel(r.ym), data: r.data };
   }
 
-  /* ---------- plan complet ---------- */
-  /* digest : { at, asOf, companies:[{ id, name, cfg, legal, alerts, events, cash, unpaid, abo, numbers, report, tiers }] } */
   function plan(digest, state, today) {
     state = state || {};
     const actions = [], notes = [], seqUsed = {};
     (digest.companies || []).forEach(co => {
       const c = cfgOf(co), age = digest.at ? Math.floor((Date.parse(today + 'T12:00:00Z') - digest.at) / 864e5) : 0;
-      /* 1. factures récurrentes à envoyer automatiquement */
       (co.abo || []).forEach(a => {
         if (a.auto !== 'envoyer') return;
         const from = a.autoFrom || a.start, done = new Set(a.done || []);
@@ -136,13 +117,11 @@
           if (r.skip) { actions.push({ t: 'skip', co: co.id, kind: 'abo', key, msg: 'Facture récurrente « ' + a.label + ' » du ' + fd(dt) + ' non créée : ' + r.reason + '.' }); return; }
           seqUsed[sk] = n;
           const to = emails(a.to || (co.tiers || {})[a.client] || '');
-          const draft = r.est && a.mode === 'regie';        /* quantité estimée : jamais envoyée sans relecture */
+          const draft = r.est && a.mode === 'regie';
           actions.push({ t: 'abo', co: co.id, a, dt, key, doc: r.doc, to, send: !draft && to.length > 0, draft, seq: { key: sk, n } });
         });
       });
-      /* 2. relances de factures échues */
       if (c.relOn) relances(co, state, today).forEach(r => actions.push(r));
-      /* 3. alertes de trésorerie et d'échéances */
       if (c.alertOn) {
         const al = alertItems(co, today);
         if (al.items.length || al.events.length) {
@@ -151,14 +130,12 @@
         }
         if (age > 45) notes.push({ co: co.id, msg: 'Les données de ' + co.name + ' n\'ont pas été synchronisées depuis ' + age + ' jours : alertes possiblement périmées.' });
       }
-      /* 4. rapport mensuel */
       const rp = reportDue(co, state, today);
       if (rp) actions.push(rp);
     });
     return { actions, notes };
   }
 
-  /* enregistre dans l'état ce qui vient d'être fait (appelé après un envoi réussi) */
   function mark(state, a, today) {
     state.abo = state.abo || {}; state.rel = state.rel || {}; state.alert = state.alert || {}; state.report = state.report || {}; state.seq = state.seq || {};
     if (a.t === 'abo') { state.abo[a.key] = today; if (a.seq) state.seq[a.seq.key] = Math.max(state.seq[a.seq.key] || 0, a.seq.n); }
@@ -168,7 +145,6 @@
     else if (a.t === 'report') state.report[a.co + ':' + a.ym] = today;
     return state;
   }
-  /* purge les entrées anciennes pour que l'état reste petit */
   function prune(state, today) {
     const cut = addDays(today, -400);
     ['abo', 'report'].forEach(k => { Object.keys(state[k] || {}).forEach(x => { if (state[k][x] < cut) delete state[k][x]; }); });

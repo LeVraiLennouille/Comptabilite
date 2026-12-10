@@ -1,8 +1,3 @@
-/* cloud.js : connexion Firebase (Google) pour l'hébergement Firebase.
-   Fournit à app.js la même interface que l'environnement Claude (window.claude.use(...)) :
-   db (Firestore), user (id, droits), downloads, assets (pièces jointes) et sample (absent).
-   Sans configuration Firebase, ou si la personne choisit « Continuer sans compte »,
-   l'application reste en mode local (données dans ce navigateur). */
 (function () {
   'use strict';
   if (window.claude || !window.FIREBASE_CONFIG) return;
@@ -37,7 +32,7 @@
     await Promise.all([load(BASE + 'firebase-auth-compat.js'), load(BASE + 'firebase-firestore-compat.js')]);
     firebase.initializeApp(window.FIREBASE_CONFIG);
     auth = firebase.auth(); db = firebase.firestore();
-    try { await db.enablePersistence({ synchronizeTabs: true }); } catch (e) { /* plusieurs onglets ou navigateur sans IndexedDB : sans conséquence */ }
+    try { await db.enablePersistence({ synchronizeTabs: true }); } catch (e) {  }
     user = await new Promise(r => { const u = auth.onAuthStateChanged(x => { u(); r(x); }); });
     if (!user) { if (!(await askLogin())) return null; user = auth.currentUser; }
     if (!user.emailVerified) { overlay('<p style="margin:0">Votre adresse Google n\'est pas vérifiée : accès refusé.</p>' + btn('lc-skip2', 'Continuer sans compte', false)); await new Promise(r => { document.getElementById('lc-skip2').onclick = () => { hide(); r(); }; }); skipped = true; return null; }
@@ -56,7 +51,6 @@
   }
   const getDb = () => skipped ? Promise.resolve(null) : (ready || (ready = init().catch(e => { console.error(e); skipped = true; hide(); return null; })));
 
-  /* pièces jointes : stockées dans Firestore (le plan gratuit n'inclut pas Storage), par année */
   const MAXB = 5 * 1024 * 1024;
   async function shrink(file) {
     if (!/^image\/(jpeg|png|webp)$/.test(file.type)) return file;

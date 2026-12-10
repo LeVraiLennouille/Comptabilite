@@ -1,7 +1,3 @@
-/* pdfmini.js : générateur de PDF sans dépendance (navigateur et Node).
-   Polices standard Helvetica / Helvetica-Bold (WinAnsi), pas de compression.
-   Sert aux rapports mensuels (téléchargés depuis l'application ou envoyés par le worker)
-   et aux factures envoyées par email par le worker. */
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.LCPDF = factory();
@@ -14,7 +10,6 @@
   const WIN = { 0x20AC: 0x80, 0x201A: 0x82, 0x0192: 0x83, 0x201E: 0x84, 0x2026: 0x85, 0x2020: 0x86, 0x2021: 0x87, 0x02C6: 0x88, 0x2030: 0x89, 0x0160: 0x8A, 0x2039: 0x8B, 0x0152: 0x8C, 0x017D: 0x8E, 0x2018: 0x91, 0x2019: 0x92, 0x201C: 0x93, 0x201D: 0x94, 0x2022: 0x95, 0x2013: 0x96, 0x2014: 0x97, 0x02DC: 0x98, 0x2122: 0x99, 0x0161: 0x9A, 0x203A: 0x9B, 0x0153: 0x9C, 0x017E: 0x9E, 0x0178: 0x9F };
   const A4 = { w: 595.28, h: 841.89 };
 
-  /* Unicode -> octets WinAnsi (le reste devient « ? ») */
   function codes(str) {
     const out = [];
     for (const ch of String(str == null ? '' : str)) {
@@ -55,7 +50,6 @@
     }
     addPage() { this.cur = []; this.pages.push(this.cur); return this; }
     _y(y) { return this.H - y; }
-    /* y = ligne de base, origine en haut à gauche */
     text(str, x, y, o) {
       o = o || {};
       const size = o.size || 10, bold = !!o.bold, col = rgb(o.color);
@@ -83,7 +77,6 @@
       pts.forEach((p, i) => { s += f2(p[0]) + ' ' + f2(this._y(p[1])) + (i ? ' l ' : ' m '); });
       this.cur.push(s + 'S');
     }
-    /* coupe un texte en lignes qui tiennent dans maxW */
     wrap(str, maxW, size, bold) {
       const out = [];
       String(str == null ? '' : str).split(/\r?\n/).forEach(par => {
@@ -102,7 +95,6 @@
       this.wrap(str, maxW, size, o.bold).forEach(l => { this.text(l, x, y, o); y += lh; });
       return y;
     }
-    /* tableau avec saut de page. cols : [{t:'titre', w:largeur, a:'l|r'}] */
     table(o) {
       const fs = o.fs || 8.5, rh = o.rh || fs * 2, x0 = o.x;
       let y = o.y; const tw = o.cols.reduce((a, c) => a + c.w, 0);
@@ -134,7 +126,7 @@
       const objs = [];
       const add = s => { objs.push(s); return objs.length; };
       add('<< /Type /Catalog /Pages 2 0 R >>');
-      add(null); /* 2 : pages */
+      add(null);
       add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
       add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
       const kids = [];
@@ -159,7 +151,6 @@
     }
   }
 
-  /* ---------- formats ---------- */
   const nf = (v, d) => {
     const n = Math.abs(v) < 0.005 ? 0 : v, neg = n < 0;
     const s = Math.abs(n).toFixed(d == null ? 2 : d).replace('.', ',');
@@ -179,7 +170,6 @@
     });
   }
 
-  /* ---------- rapport mensuel ---------- */
   function report(m) {
     const pdf = new PDF({ title: 'Rapport mensuel ' + m.label + ' - ' + m.company, author: m.company });
     const L = 40, R = pdf.W - 40, CW = R - L;
@@ -188,7 +178,6 @@
     pdf.text(m.label.charAt(0).toUpperCase() + m.label.slice(1), L, 96, { size: 12, color: MUTED });
     pdf.text('Données arrêtées au ' + fd(m.asOf), R, 96, { size: 8.5, color: MUTED, align: 'right' });
     let y = 116;
-    /* cartes */
     const k = m.kpi, d = (a, b) => (b ? (a >= b ? '+' : '') + nf((a - b) / Math.abs(b) * 100, 0) + ' %' : '');
     const cards = [
       ['Chiffre d\'affaires HT', eur(k.ca, 0), m.prev ? d(k.ca, m.prev.ca) + ' vs mois précédent' : ''],
@@ -206,7 +195,6 @@
       pdf.text(c[2], x + 11, y + 53, { size: 7.5, color: MUTED });
     });
     y += 84;
-    /* graphique 12 mois */
     pdf.text('12 derniers mois (HT)', L, y, { size: 11, bold: true });
     y += 8;
     const ch = { x: L, y: y, w: CW, h: 130 };
@@ -230,7 +218,6 @@
       pdf.rect(L + 160, y - 3, 14, 2, { fill: INDIGO }); pdf.text('Trésorerie fin de mois (TTC)', L + 178, y, { size: 8, color: MUTED });
       y += 22;
     }
-    /* deux colonnes de tableaux */
     const half = (CW - 16) / 2;
     const mini = (title, rows, x, yy, cols) => {
       pdf.text(title, x, yy, { size: 11, bold: true });
@@ -284,7 +271,6 @@
     return pdf.output();
   }
 
-  /* ---------- facture (envoi par le worker) ---------- */
   function invoice(o) {
     const D = o.doc, Lg = o.legal || {}, cl = o.client || {};
     const dt = { devis: 'DEVIS', facture: 'FACTURE', avoir: 'AVOIR' }[D.type] || 'FACTURE';
