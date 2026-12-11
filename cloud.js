@@ -18,7 +18,7 @@
 
   function askLogin(msg) {
     return new Promise(res => {
-      overlay('<h2 style="margin:0 0 8px;font:600 20px Newsreader,Georgia,serif">Compta Pilote</h2><p style="margin:0 0 6px">' + (msg || 'Connectez-vous pour retrouver votre comptabilité sur tous vos appareils.') + '</p>' + btn('lc-go', 'Se connecter avec Google', true) + btn('lc-skip', 'Continuer sans compte (données sur cet appareil)', false));
+      overlay('<h2 style="margin:0 0 8px;font:600 20px Newsreader,Georgia,serif">Compta Pilote</h2><p style="margin:0 0 6px">' + (msg || 'Connecte-toi pour retrouver ta comptabilité sur tous tes appareils.') + '</p>' + btn('lc-go', 'Se connecter avec Google', true) + btn('lc-skip', 'Continuer sans compte (données sur cet appareil)', false));
       document.getElementById('lc-go').onclick = async () => {
         try { const p = new firebase.auth.GoogleAuthProvider(); await auth.signInWithPopup(p); hide(); res(true); }
         catch (e) { askLogin('Connexion impossible : ' + (e && e.code === 'auth/popup-closed-by-user' ? 'fenêtre fermée.' : (e && e.message) || 'erreur')).then(res); }
@@ -35,13 +35,13 @@
     try { await db.enablePersistence({ synchronizeTabs: true }); } catch (e) {  }
     user = await new Promise(r => { const u = auth.onAuthStateChanged(x => { u(); r(x); }); });
     if (!user) { if (!(await askLogin())) return null; user = auth.currentUser; }
-    if (!user.emailVerified) { overlay('<p style="margin:0">Votre adresse Google n\'est pas vérifiée : accès refusé.</p>' + btn('lc-skip2', 'Continuer sans compte', false)); await new Promise(r => { document.getElementById('lc-skip2').onclick = () => { hide(); r(); }; }); skipped = true; return null; }
+    if (!user.emailVerified) { overlay('<p style="margin:0">Ton adresse Google n\'est pas vérifiée : accès refusé.</p>' + btn('lc-skip2', 'Continuer sans compte', false)); await new Promise(r => { document.getElementById('lc-skip2').onclick = () => { hide(); r(); }; }); skipped = true; return null; }
     const mail = (user.email || '').toLowerCase();
     if (mail === owner) role = 'admin';
     else {
       try { const m = await db.doc('members/' + mail).get(); role = m.exists ? m.data().role : null; } catch (e) { role = null; }
       if (!role) {
-        overlay('<p style="margin:0 0 6px"><b>Accès non autorisé</b></p><p style="margin:0">' + mail + ' n\'a pas été invité. Demandez une invitation au propriétaire, ou continuez sans compte.</p>' + btn('lc-skip3', 'Continuer sans compte', false) + btn('lc-out', 'Changer de compte Google', false));
+        overlay('<p style="margin:0 0 6px"><b>Accès non autorisé</b></p><p style="margin:0">' + mail + ' n\'a pas été invité. Demande une invitation au propriétaire, ou continue sans compte.</p>' + btn('lc-skip3', 'Continuer sans compte', false) + btn('lc-out', 'Changer de compte Google', false));
         await new Promise(r => { document.getElementById('lc-skip3').onclick = () => { hide(); r(); }; document.getElementById('lc-out').onclick = async () => { await auth.signOut(); location.reload(); }; });
         skipped = true; return null;
       }

@@ -102,7 +102,7 @@ async function exec(env, digest, a) {
     const u = a.u, m = Mail.relance({ stage: a.stage, num: u.num, client: u.client, ttc: u.ttc, ht: u.ht, date: u.date, due: u.due, late: a.late, payUrl: u.payUrl, iban: L.iban, bic: L.bic, company: L.raison || name });
     if (a.manual || !a.to) {
       if (!owner.length) throw new Error('destinataire manquant');
-      const why = a.manual ? 'Niveau « ' + Mail.STAGE[a.stage] + ' » : à envoyer vous-même' : 'Adresse email du client manquante';
+      const why = a.manual ? 'Niveau « ' + Mail.STAGE[a.stage] + ' » : à envoyer toi-même' : 'Adresse email du client manquante';
       await sendMail(env, { to: owner, subject: '[À faire] ' + m.subject + ' – ' + u.client, text: why + '.\n\nClient : ' + u.client + (a.to ? ' <' + a.to + '>' : '') + '\n\n----- Message prêt à envoyer -----\n\n' + m.text, fromName: name });
       await log(env, co.id, 'relance', why + ' : ' + u.num + ' (' + u.client + ')', { stage: a.stage });
     } else {

@@ -15,17 +15,17 @@
   function relance(o) {
     const st = STAGE[o.stage] || 'Relance';
     const pen = o.stage === 3 ? ' L\'indemnité forfaitaire de recouvrement de 40 € et les pénalités de retard sont désormais exigibles.' : '';
-    const pay = o.payUrl ? 'Vous pouvez régler en ligne : ' + o.payUrl + '\n\n' : '';
+    const pay = o.payUrl ? 'Tu peux régler en ligne : ' + o.payUrl + '\n\n' : '';
     const vir = o.iban ? ' par virement sur l\'IBAN ' + o.iban + (o.bic ? ' (BIC ' + o.bic + ')' : '') : '';
-    const text = 'Bonjour,\n\nSauf erreur de ma part, la facture ' + o.num + (o.date ? ' du ' + fd(o.date) : '') + ', d\'un montant de ' + eur(o.ttc) + ' TTC' + (o.ht != null ? ' (' + eur(o.ht) + ' HT)' : '') + ', est arrivée à échéance le ' + fd(o.due) + ' et reste impayée à ce jour (' + o.late + ' jours de retard).' + pen + '\n\nPouvez-vous procéder à son règlement dans les meilleurs délais' + vir + ' ?\n\n' + pay + (o.stage >= 2 ? LEGAL + '\n\n' : '') + 'Si le règlement est déjà parti, merci de ne pas tenir compte de ce message.\n\nCordialement,\n' + sign(o);
+    const text = 'Bonjour,\n\nSauf erreur de ma part, la facture ' + o.num + (o.date ? ' du ' + fd(o.date) : '') + ', d\'un montant de ' + eur(o.ttc) + ' TTC' + (o.ht != null ? ' (' + eur(o.ht) + ' HT)' : '') + ', est arrivée à échéance le ' + fd(o.due) + ' et reste impayée à ce jour (' + o.late + ' jours de retard).' + pen + '\n\nPeux-tu procéder à son règlement dans les meilleurs délais' + vir + ' ?\n\n' + pay + (o.stage >= 2 ? LEGAL + '\n\n' : '') + 'Si le règlement est déjà parti, merci de ne pas tenir compte de ce message.\n\nCordialement,\n' + sign(o);
     return { subject: st + ' – facture ' + o.num, text };
   }
 
   function invoice(o) {
     const t = { facture: 'Facture', devis: 'Devis', avoir: 'Avoir' }[o.type] || 'Facture';
-    let text = 'Bonjour,\n\nVous trouverez ci-joint ' + (o.type === 'devis' ? 'le devis' : o.type === 'avoir' ? 'l\'avoir' : 'la facture') + ' ' + o.num + ' d\'un montant de ' + eur(o.ttc) + ' TTC' + (o.type === 'facture' && o.due ? ', à régler avant le ' + fd(o.due) : '') + '.\n\n';
+    let text = 'Bonjour,\n\nTu trouveras ci-joint ' + (o.type === 'devis' ? 'le devis' : o.type === 'avoir' ? 'l\'avoir' : 'la facture') + ' ' + o.num + ' d\'un montant de ' + eur(o.ttc) + ' TTC' + (o.type === 'facture' && o.due ? ', à régler avant le ' + fd(o.due) : '') + '.\n\n';
     if (o.type === 'facture') {
-      if (o.payUrl) text += 'Vous pouvez la régler en ligne en un clic : ' + o.payUrl + '\n\n';
+      if (o.payUrl) text += 'Tu peux la régler en ligne en un clic : ' + o.payUrl + '\n\n';
       if (o.iban) text += 'Ou par virement : IBAN ' + o.iban + (o.bic ? ' (BIC ' + o.bic + ')' : '') + ', en indiquant ' + o.num + ' en référence.\n\n';
     }
     if (o.type === 'devis') text += 'Pour l\'accepter, il suffit de me le retourner daté et signé, avec la mention « Bon pour accord ».\n\n';
@@ -38,13 +38,13 @@
     const L = ['Bonjour,', '', 'Voici les points d\'attention de ' + o.company + ' à ce jour :', ''];
     (o.items || []).forEach(a => L.push((a.l === 'bad' ? '[Urgent] ' : '• ') + a.m));
     if ((o.events || []).length) { L.push('', 'Échéances à venir :'); o.events.forEach(e => L.push('• ' + fd(e.date) + ' : ' + e.label + (e.amt ? ' (' + eur(e.amt) + ')' : ''))); }
-    L.push('', 'Message automatique de Compta Pilote. Réglez les seuils d\'alerte dans Envois et alertes.');
+    L.push('', 'Message automatique de Compta Pilote. Règle les seuils d\'alerte dans Envois et alertes.');
     const urgent = (o.items || []).some(a => a.l === 'bad');
     return { subject: (urgent ? '[Urgent] ' : '') + 'Alertes de trésorerie et échéances – ' + o.company, text: L.join('\n') };
   }
 
   function report(o) {
-    return { subject: 'Rapport mensuel ' + o.label + ' – ' + o.company, text: 'Bonjour,\n\nVous trouverez en pièce jointe le rapport mensuel de ' + o.company + ' pour ' + o.label + ' : chiffre d\'affaires, charges, trésorerie, créances et échéances.\n\nMessage automatique de Compta Pilote.' };
+    return { subject: 'Rapport mensuel ' + o.label + ' – ' + o.company, text: 'Bonjour,\n\nTu trouveras en pièce jointe le rapport mensuel de ' + o.company + ' pour ' + o.label + ' : chiffre d\'affaires, charges, trésorerie, créances et échéances.\n\nMessage automatique de Compta Pilote.' };
   }
 
   const html = t => '<div style="font:14px/1.55 -apple-system,Segoe UI,Arial,sans-serif;color:#17201E;white-space:pre-wrap">' + String(t).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(/(https:\/\/[^\s<]+)/g, '<a href="$1">$1</a>') + '</div>';

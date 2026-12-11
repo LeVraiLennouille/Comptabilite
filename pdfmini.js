@@ -243,7 +243,7 @@
     if ((m.bench || []).length) {
       need(90);
       pdf.text('Comparaison avec le secteur', L, y, { size: 11, bold: true });
-      y = pdf.table({ x: L, y: y + 16, cols: [{ t: 'Indicateur', w: CW * 0.34 }, { t: 'Vous', w: CW * 0.16, a: 'r' }, { t: 'Référence', w: CW * 0.24, a: 'r' }, { t: 'Lecture', w: CW * 0.26 }], rows: m.bench.map(b => [b.label, b.you, b.ref, b.verdict]), fs: 8.5, rh: 16 }) + 6;
+      y = pdf.table({ x: L, y: y + 16, cols: [{ t: 'Indicateur', w: CW * 0.34 }, { t: 'Toi', w: CW * 0.16, a: 'r' }, { t: 'Référence', w: CW * 0.24, a: 'r' }, { t: 'Lecture', w: CW * 0.26 }], rows: m.bench.map(b => [b.label, b.you, b.ref, b.verdict]), fs: 8.5, rh: 16 }) + 6;
       pdf.text('Repères indicatifs : voir la page Comparaison sectorielle pour les sources.', L, y + 4, { size: 7.5, color: MUTED });
       y += 20;
     }

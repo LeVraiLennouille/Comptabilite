@@ -240,7 +240,7 @@
       st('Reconnaissance des caractères… (la première fois, le téléchargement du module peut prendre quelques secondes)');
       return { text: await ocr(c, p => st('Reconnaissance des caractères… ' + Math.round(p * 100) + ' %')), how: 'reconnaissance de caractères', pages: 1 };
     }
-    throw new Error('Format non pris en charge : déposez un PDF ou une image (JPG, PNG, WebP).');
+    throw new Error('Format non pris en charge : dépose un PDF ou une image (JPG, PNG, WebP).');
   }
 
   return { parseInvoiceText, readFile, guessCat, toNum, datesIn, amountsIn };
