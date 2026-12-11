@@ -1,0 +1,31 @@
+# Jekyll sert uniquement à générer sitemap.xml (dates incluses) ; les pages restent du HTML statique.
+url: "https://compta.lennouille.fr"
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - node_modules
+  - vendor/bundle
+  - vendor/cache
+  - vendor/gems
+  - vendor/ruby
+  - README.md
+  - scripts
+  - _site
+  - .jekyll-cache
+  - INSTALLATION.md
+  - firebase.json
+  - firestore.rules
+  - storage.rules
+  - firestore.indexes.json
+  - worker
+  - tests
+  - package.json
+  - package-lock.json
+
+# Pages à ne pas lister dans le sitemap (chemin depuis la racine du site)
+sitemap_exclude:
+  - /404.html
+
+# Liste blanche optionnelle : si renseignée, seules ces pages sont listées
+sitemap_only:
+  - /index.html

@@ -1,4 +1,19 @@
+---
+layout: null
+sitemap: false
+---
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://compta.lennouille.fr/</loc><lastmod>2026-12-10</lastmod></url>
+{%- assign pages = site.static_files | where: "extname", ".html" | sort: "path" -%}
+{%- for f in pages -%}
+  {%- assign ok = true -%}
+  {%- if site.sitemap_exclude contains f.path -%}{%- assign ok = false -%}{%- endif -%}
+  {%- if site.sitemap_only.size > 0 -%}
+    {%- unless site.sitemap_only contains f.path -%}{%- assign ok = false -%}{%- endunless -%}
+  {%- endif -%}
+  {%- if ok -%}
+    {%- if f.name == "index.html" -%}{%- assign loc = f.path | remove: "index.html" -%}{%- else -%}{%- assign loc = f.path -%}{%- endif %}
+  <url><loc>{{ site.url }}{{ loc | uri_escape }}</loc><lastmod>{{ f.modified_time | date: "%Y-%m-%d" }}</lastmod></url>
+  {%- endif -%}
+{%- endfor %}
 </urlset>
